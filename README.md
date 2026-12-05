@@ -77,7 +77,7 @@ A selection of projects exploring Embedded Systems and Edge AI.
 A glimpse of my recent work across GitHub projects.
 
 <!--RECENT_ACTIVITY:start-->
-1. ⬆️ Pushed updates to [Foxcy2611/NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT)<br>
+1. ⬆️ Pushed updates to [Foxcy2611/VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI)<br>
 2. ⬆️ Pushed updates to [Foxcy2611/NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT)<br>
 3. ⬆️ Pushed updates to [Foxcy2611/NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT)<br>
 4. ⬆️ Pushed updates to [Foxcy2611/NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT)<br>
@@ -85,7 +85,7 @@ A glimpse of my recent work across GitHub projects.
 <!--RECENT_ACTIVITY:end-->
 
 <!--RECENT_ACTIVITY:last_update-->
-Last updated: 2026-12-05 06:28 (UTC+7)
+Last updated: 2026-12-05 20:39 (UTC+7)
 <!--RECENT_ACTIVITY:last_update_end-->
 
 ---
