@@ -81,11 +81,11 @@ A glimpse of my recent work across GitHub projects.
 2. ⬆️ Pushed updates to [Foxcy2611/VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI)<br>
 3. ⬆️ Pushed updates to [Foxcy2611/VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI)<br>
 4. ⬆️ Pushed updates to [Foxcy2611/VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI)<br>
-5. ⬆️ Pushed updates to [Foxcy2611/NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT)<br>
+5. ⬆️ Pushed updates to [Foxcy2611/VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI)<br>
 <!--RECENT_ACTIVITY:end-->
 
 <!--RECENT_ACTIVITY:last_update-->
-Last updated: 2026-12-07 05:53 (UTC+7)
+Last updated: 2026-12-07 23:03 (UTC+7)
 <!--RECENT_ACTIVITY:last_update_end-->
 
 ---
