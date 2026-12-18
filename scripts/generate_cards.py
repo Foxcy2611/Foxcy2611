@@ -6,6 +6,7 @@ import pathlib
 import re
 import textwrap
 import urllib.request
+from collections import Counter
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "Foxcy2611")
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -53,6 +54,13 @@ TAG_META = {
     "cortex-m3": ("ARM M3", "#2e1e38", "#d2a8ff"),
 }
 
+FALLBACK_PILL_COLORS = [
+    ("#1d2d44", "#79c0ff"),
+    ("#163322", "#56d364"),
+    ("#2e1e38", "#d2a8ff"),
+    ("#3d2814", "#ffa657"),
+]
+
 TECH_STACK_ROWS = [
     [
         ("STM32", "stmicroelectronics", "#154b8f", "#0c3264"),
@@ -73,12 +81,13 @@ TECH_STACK_ROWS = [
     ],
 ]
 
-FALLBACK_PILL_COLORS = [
-    ("#1d2d44", "#79c0ff"),
-    ("#163322", "#56d364"),
-    ("#2e1e38", "#d2a8ff"),
-    ("#3d2814", "#ffa657"),
-]
+LEVEL_COLORS = {
+    "NONE": "#21262d",
+    "FIRST_QUARTILE": "#0e4429",
+    "SECOND_QUARTILE": "#006d32",
+    "THIRD_QUARTILE": "#26a641",
+    "FOURTH_QUARTILE": "#39d353",
+}
 
 QUERY = """
 query($login: String!) {
@@ -90,6 +99,8 @@ query($login: String!) {
           contributionDays {
             date
             contributionCount
+            contributionLevel
+            weekday
           }
         }
       }
@@ -109,94 +120,32 @@ query($login: String!) {
         }
       }
     }
+    recentRepos: repositories(
+      first: 10
+      ownerAffiliations: OWNER
+      isFork: false
+      privacy: PUBLIC
+      orderBy: { field: PUSHED_AT, direction: DESC }
+    ) {
+      nodes {
+        name
+        url
+        description
+        pushedAt
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              messageHeadline
+              committedDate
+            }
+          }
+        }
+      }
+    }
   }
 }
 """
 
-def estimate_text_width(text, font_size=13.5):
-    total = 0.0
-    for ch in text:
-        if ch in "ilIjft.,:;!|' ":
-            total += 0.36
-        elif ch in "mwMWQGOD":
-            total += 0.82
-        elif ch.isupper() or ch.isdigit() or ch in "+/":
-            total += 0.66
-        else:
-            total += 0.55
-    return total * font_size
-
-
-def fetch_icon_group(slug, x, y, size=18):
-    urls = [
-        f"https://cdn.simpleicons.org/{slug}/white",
-        f"https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{slug}.svg",
-    ]
-    for url in urls:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                raw = resp.read().decode("utf-8")
-            vb_m = re.search(r'viewBox="([^"]+)"', raw)
-            vb = [float(v) for v in (vb_m.group(1) if vb_m else "0 0 24 24").split()]
-            inner_m = re.search(r"<svg[^>]*>(.*?)</svg>", raw, flags=re.DOTALL)
-            if not inner_m:
-                continue
-            inner = re.sub(r"<title>.*?</title>", "", inner_m.group(1), flags=re.DOTALL).strip()
-            if "fill=" not in inner:
-                inner = inner.replace("<path ", '<path fill="#ffffff" ')
-            sx = size / vb[2]
-            sy = size / vb[3]
-            tx = x - vb[0] * sx
-            ty = y - vb[1] * sy
-            return f'  <g transform="translate({tx:.2f},{ty:.2f}) scale({sx:.4f},{sy:.4f})" fill="#ffffff">{inner}</g>'
-        except Exception as exc:
-            print(f"Warning: icon {slug} failed from {url}: {exc}")
-    return ""
-
-
-def make_tech_stack_svg():
-    pill_h, gap_x, gap_y = 36, 10, 10
-    pad_l, icon_sz, gap_icon, pad_r = 13, 18, 8, 16
-    defs, body = [], []
-    max_w = 0.0
-
-    for ri, row in enumerate(TECH_STACK_ROWS):
-        px = 1.0
-        py = 1.0 + ri * (pill_h + gap_y)
-        for ci, (label, slug, c_top, c_bot) in enumerate(row):
-            gid = f"tg-{ri}-{ci}"
-            defs.append(
-                f'    <linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
-                f'<stop offset="0%" stop-color="{c_top}"/><stop offset="100%" stop-color="{c_bot}"/>'
-                f'</linearGradient>'
-            )
-            text_w = estimate_text_width(label, 13.5)
-            icon_svg = fetch_icon_group(slug, px + pad_l, py + (pill_h - icon_sz) / 2, icon_sz)
-            tx = px + (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2)
-            pw = (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2) + text_w + pad_r
-
-            body.append(
-                f'  <rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{pill_h}" rx="7" '
-                f'fill="url(#{gid})" stroke="#ffffff" stroke-opacity="0.14"/>'
-            )
-            if icon_svg:
-                body.append(icon_svg)
-            body.append(
-                f'  <text x="{tx:.1f}" y="{py + pill_h / 2 + 4.8:.1f}" font-size="13.5" font-weight="600" '
-                f'fill="#ffffff" font-family="{FONT}">{html.escape(label)}</text>'
-            )
-            px += pw + gap_x
-        max_w = max(max_w, px - gap_x + 1.0)
-
-    total_h = len(TECH_STACK_ROWS) * pill_h + (len(TECH_STACK_ROWS) - 1) * gap_y + 2
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(max_w) + 1}" height="{total_h}" '
-        f'viewBox="0 0 {int(max_w) + 1} {total_h}">\n'
-        f'  <defs>\n' + "\n".join(defs) + "\n  </defs>\n"
-        + "\n".join(body) + "\n</svg>\n"
-    )
-    (OUT_DIR / "tech-stack.svg").write_text(svg, encoding="utf-8")
 
 def fetch_github_data():
     payload = json.dumps({"query": QUERY, "variables": {"login": USERNAME}}).encode()
@@ -219,7 +168,7 @@ def fetch_github_data():
 def fmt_date(d_str):
     if not d_str:
         return "No activity"
-    dt = datetime.date.fromisoformat(d_str)
+    dt = datetime.date.fromisoformat(d_str[:10])
     return f"{dt.strftime('%b')} {dt.day}, {dt.year}"
 
 
@@ -329,16 +278,25 @@ def make_pinned_svg(idx, repo):
     (OUT_DIR / f"pinned-{idx}.svg").write_text(svg, encoding="utf-8")
 
 
-def update_readme(pinned):
+def replace_between_markers(content, start_marker, end_marker, inner):
+    if start_marker not in content or end_marker not in content:
+        print(f"Skipped README section: {start_marker} not found.")
+        return content
+    pattern = re.escape(start_marker) + r".*?" + re.escape(end_marker)
+    return re.sub(
+        pattern,
+        lambda _: f"{start_marker}\n\n{inner}\n\n{end_marker}",
+        content,
+        flags=re.DOTALL,
+    )
+
+
+def update_readme(pinned, recent_repos):
     if not README_PATH.exists():
         return
-    start_marker = "<!-- FEATURED_PINNED:START -->"
-    end_marker = "<!-- FEATURED_PINNED:END -->"
     content = README_PATH.read_text(encoding="utf-8")
-    if start_marker not in content or end_marker not in content:
-        print("Skipped README update: markers not found.")
-        return
 
+    # 1. Featured Pinned
     rows = []
     for s in range(0, len(pinned), 3):
         chunk = pinned[s : s + 3]
@@ -347,11 +305,118 @@ def update_readme(pinned):
             for j, r in enumerate(chunk)
         ]
         rows.append('<p align="center">\n' + "\n".join(links) + "\n</p>")
-    inner = "\n\n".join(rows) if rows else "_No pinned repositories yet._"
+    pinned_md = "\n\n".join(rows) if rows else "_No pinned repositories yet._"
+    content = replace_between_markers(
+        content, "<!-- FEATURED_PINNED:START -->", "<!-- FEATURED_PINNED:END -->", pinned_md
+    )
 
-    pattern = re.escape(start_marker) + r".*?" + re.escape(end_marker)
-    new_content = re.sub(pattern, f"{start_marker}\n{inner}\n{end_marker}", content, flags=re.DOTALL)
-    README_PATH.write_text(new_content, encoding="utf-8")
+    # 2. Recent Activity (latest unique pushed repos, excluding profile repo)
+    filtered = [r for r in recent_repos if r and r["name"].lower() != USERNAME.lower()][:5]
+    if filtered:
+        table_lines = ["| Repository & Latest Push | Updated |", "| :--- | ---: |"]
+        for r in filtered:
+            target = (r.get("defaultBranchRef") or {}).get("target") or {}
+            msg = (target.get("messageHeadline") or r.get("description") or "Pushed updates").strip()
+            msg = msg.replace("—", "-").replace("–", "-").replace("\n", " ").replace("|", "\\|")
+            if len(msg) > 52:
+                msg = msg[:49] + "..."
+            date_raw = target.get("committedDate") or r.get("pushedAt") or ""
+            table_lines.append(f"| 📄 [{r['name']}]({r['url']}) - {msg} | {fmt_date(date_raw)} |")
+        recent_md = "\n".join(table_lines)
+    else:
+        recent_md = "_No recent pushes yet._"
+    content = replace_between_markers(
+        content, "<!-- RECENT_ACTIVITY:START -->", "<!-- RECENT_ACTIVITY:END -->", recent_md
+    )
+
+    README_PATH.write_text(content, encoding="utf-8")
+
+
+def estimate_text_width(text, font_size=13.5):
+    total = 0.0
+    for ch in text:
+        if ch in "ilIjft.,:;!|' ":
+            total += 0.36
+        elif ch in "mwMWQGOD":
+            total += 0.82
+        elif ch.isupper() or ch.isdigit() or ch in "+/":
+            total += 0.66
+        else:
+            total += 0.55
+    return total * font_size
+
+
+def fetch_icon_group(slug, x, y, size=18):
+    urls = [
+        f"https://cdn.simpleicons.org/{slug}/white",
+        f"https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{slug}.svg",
+    ]
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("utf-8")
+            vb_m = re.search(r'viewBox="([^"]+)"', raw)
+            vb = [float(v) for v in (vb_m.group(1) if vb_m else "0 0 24 24").split()]
+            inner_m = re.search(r"<svg[^>]*>(.*?)</svg>", raw, flags=re.DOTALL)
+            if not inner_m:
+                continue
+            inner = re.sub(r"<title>.*?</title>", "", inner_m.group(1), flags=re.DOTALL).strip()
+            inner = inner.replace('fill="currentColor"', 'fill="#ffffff"')
+            if "fill=" not in inner:
+                inner = inner.replace("<path ", '<path fill="#ffffff" ')
+            sx = size / vb[2]
+            sy = size / vb[3]
+            tx = x - vb[0] * sx
+            ty = y - vb[1] * sy
+            return f'  <g transform="translate({tx:.2f},{ty:.2f}) scale({sx:.4f},{sy:.4f})" fill="#ffffff">{inner}</g>'
+        except Exception as exc:
+            print(f"Warning: icon {slug} failed from {url}: {exc}")
+    return ""
+
+
+def make_tech_stack_svg():
+    pill_h, gap_x, gap_y = 36, 10, 10
+    pad_l, icon_sz, gap_icon, pad_r = 13, 18, 8, 16
+    defs, body = [], []
+    max_w = 0.0
+
+    for ri, row in enumerate(TECH_STACK_ROWS):
+        px = 1.0
+        py = 1.0 + ri * (pill_h + gap_y)
+        for ci, (label, slug, c_top, c_bot) in enumerate(row):
+            gid = f"tg-{ri}-{ci}"
+            defs.append(
+                f'    <linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
+                f'<stop offset="0%" stop-color="{c_top}"/><stop offset="100%" stop-color="{c_bot}"/>'
+                f'</linearGradient>'
+            )
+            text_w = estimate_text_width(label, 13.5)
+            icon_svg = fetch_icon_group(slug, px + pad_l, py + (pill_h - icon_sz) / 2, icon_sz)
+            tx = px + (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2)
+            pw = (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2) + text_w + pad_r
+
+            body.append(
+                f'  <rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{pill_h}" rx="7" '
+                f'fill="url(#{gid})" stroke="#ffffff" stroke-opacity="0.14"/>'
+            )
+            if icon_svg:
+                body.append(icon_svg)
+            body.append(
+                f'  <text x="{tx:.1f}" y="{py + pill_h / 2 + 4.8:.1f}" font-size="13.5" font-weight="600" '
+                f'fill="#ffffff" font-family="{FONT}">{html.escape(label)}</text>'
+            )
+            px += pw + gap_x
+        max_w = max(max_w, px - gap_x + 1.0)
+
+    total_h = len(TECH_STACK_ROWS) * pill_h + (len(TECH_STACK_ROWS) - 1) * gap_y + 2
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(max_w) + 1}" height="{total_h}" '
+        f'viewBox="0 0 {int(max_w) + 1} {total_h}">\n'
+        f'  <defs>\n' + "\n".join(defs) + "\n  </defs>\n"
+        + "\n".join(body) + "\n</svg>\n"
+    )
+    (OUT_DIR / "tech-stack.svg").write_text(svg, encoding="utf-8")
 
 
 def make_streak_svg(cal):
@@ -363,34 +428,180 @@ def make_streak_svg(cal):
     curr_range = fmt_range(curr_s, curr_e) if curr_len else "No active streak"
     best_range = fmt_range(best_s, best_e) if best_len else "No streak yet"
 
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="440" height="170" viewBox="0 0 440 170">
-  <rect x="0.5" y="0.5" width="439" height="169" rx="10" fill="#161b22" stroke="#30363d"/>
-  <line x1="147" y1="26" x2="147" y2="144" stroke="#30363d"/>
-  <line x1="293" y1="26" x2="293" y2="144" stroke="#30363d"/>
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="390" height="190" viewBox="0 0 390 190">
+  <rect x="0.5" y="0.5" width="389" height="189" rx="10" fill="#161b22" stroke="#30363d"/>
+  <line x1="130" y1="30" x2="130" y2="160" stroke="#30363d"/>
+  <line x1="260" y1="30" x2="260" y2="160" stroke="#30363d"/>
 
-  <text x="73.5" y="75" font-size="28" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{total:,}</text>
-  <text x="73.5" y="102" font-size="11.5" font-weight="600" text-anchor="middle" fill="#e6edf3" font-family="{FONT}">Total Contributions</text>
-  <text x="73.5" y="121" font-size="9" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(total_range)}</text>
+  <text x="65" y="84" font-size="28" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{total:,}</text>
+  <text x="65" y="112" font-size="11.5" font-weight="600" text-anchor="middle" fill="#e6edf3" font-family="{FONT}">Total Contributions</text>
+  <text x="65" y="131" font-size="8.8" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(total_range)}</text>
 
-  <circle cx="220" cy="66" r="31" fill="none" stroke="#f97316" stroke-width="3.5"/>
-  <circle cx="220" cy="35" r="9.5" fill="#161b22"/>
-  <path d="M220 26.5c.8 2.6 4.2 4.3 4.2 8a4.2 4.2 0 1 1-8.4 0c0-1.9.9-3.6 2.1-4.8-.1 1.2.4 2.1 1.1 2.5-.3-2 .2-4 1-5.7z" fill="#f97316"/>
-  <text x="220" y="75" font-size="26" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{curr_len}</text>
-  <text x="220" y="118" font-size="11.5" font-weight="600" text-anchor="middle" fill="#fb923c" font-family="{FONT}">Current Streak</text>
-  <text x="220" y="136" font-size="9" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(curr_range)}</text>
+  <circle cx="195" cy="74" r="32" fill="none" stroke="#f97316" stroke-width="3.5"/>
+  <circle cx="195" cy="42" r="9.5" fill="#161b22"/>
+  <path d="M195 33.5c.8 2.6 4.2 4.3 4.2 8a4.2 4.2 0 1 1-8.4 0c0-1.9.9-3.6 2.1-4.8-.1 1.2.4 2.1 1.1 2.5-.3-2 .2-4 1-5.7z" fill="#f97316"/>
+  <text x="195" y="83" font-size="26" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{curr_len}</text>
+  <text x="195" y="128" font-size="11.5" font-weight="600" text-anchor="middle" fill="#fb923c" font-family="{FONT}">Current Streak</text>
+  <text x="195" y="146" font-size="8.8" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(curr_range)}</text>
 
-  <text x="366.5" y="75" font-size="28" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{best_len}</text>
-  <text x="366.5" y="102" font-size="11.5" font-weight="600" text-anchor="middle" fill="#e6edf3" font-family="{FONT}">Longest Streak</text>
-  <text x="366.5" y="121" font-size="9" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(best_range)}</text>
+  <text x="325" y="84" font-size="28" font-weight="700" text-anchor="middle" fill="#f0f6fc" font-family="{FONT}">{best_len}</text>
+  <text x="325" y="112" font-size="11.5" font-weight="600" text-anchor="middle" fill="#e6edf3" font-family="{FONT}">Longest Streak</text>
+  <text x="325" y="131" font-size="8.8" text-anchor="middle" fill="#8b949e" font-family="{FONT}">{html.escape(best_range)}</text>
 </svg>
 """
     (OUT_DIR / "streak.svg").write_text(svg, encoding="utf-8")
+
+
+def detect_snake_grid(snake_inner, weeks_count):
+    rects = []
+    for tag in re.findall(r"<rect\b[^>]*>", snake_inner):
+        xm = re.search(r'\bx="(-?\d+(?:\.\d+)?)"', tag)
+        ym = re.search(r'\by="(-?\d+(?:\.\d+)?)"', tag)
+        wm = re.search(r'\bwidth="(\d+(?:\.\d+)?)"', tag)
+        hm = re.search(r'\bheight="(\d+(?:\.\d+)?)"', tag)
+        if xm and ym and wm and hm:
+            w, h = float(wm.group(1)), float(hm.group(1))
+            if w >= 6 and h >= 6:
+                rects.append((round(w, 1), round(h, 1), float(xm.group(1)), float(ym.group(1))))
+    if not rects:
+        return 0.0, 0.0, 16.0, 16.0, 12.0
+
+    size_key, _ = Counter((w, h) for w, h, _, _ in rects).most_common(1)[0]
+    same = [(x, y) for w, h, x, y in rects if (w, h) == size_key]
+    y_counts = Counter(round(y, 1) for _, y in same)
+    ys = sorted(y for y, c in y_counts.items() if c >= 20)
+    if len(ys) == 7:
+        y_set = set(ys)
+        x_counts = Counter(round(x, 1) for x, y in same if round(y, 1) in y_set)
+        xs = sorted(x for x, c in x_counts.items() if c >= 3)
+        if len(xs) >= max(20, weeks_count - 2):
+            pitch_x = xs[1] - xs[0]
+            pitch_y = ys[1] - ys[0]
+            return xs[0], ys[0], pitch_x, pitch_y, size_key[0]
+    return 0.0, 0.0, 16.0, 16.0, 12.0
+
+
+def build_static_heatmap_fallback(cal):
+    weeks = cal["weeks"]
+    x_start, y_start, size, pitch = 44, 62, 7.8, 9.8
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="590" height="190" viewBox="0 0 590 190">',
+        '  <rect x="0.5" y="0.5" width="589" height="189" rx="10" fill="#161b22" stroke="#30363d"/>',
+        f'  <text x="18" y="26" font-size="12" font-weight="600" fill="#e6edf3" font-family="{FONT}">Contributions in the last year</text>',
+    ]
+    for row, lbl in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        parts.append(f'  <text x="16" y="{y_start + row * pitch + 6.5:.1f}" font-size="8.5" fill="#8b949e" font-family="{FONT}">{lbl}</text>')
+    last_m, last_lx = None, -100
+    for wi, w in enumerate(weeks):
+        days = w["contributionDays"]
+        if not days:
+            continue
+        m = datetime.date.fromisoformat(days[0]["date"]).strftime("%b")
+        lx = x_start + wi * pitch
+        if m != last_m and lx - last_lx >= 26:
+            parts.append(f'  <text x="{lx:.1f}" y="52" font-size="8.5" fill="#8b949e" font-family="{FONT}">{m}</text>')
+            last_lx = lx
+        last_m = m
+        for d in days:
+            cy = y_start + d["weekday"] * pitch
+            fill = LEVEL_COLORS.get(d["contributionLevel"], "#21262d")
+            parts.append(f'  <rect x="{lx:.1f}" y="{cy:.1f}" width="{size}" height="{size}" rx="1.6" fill="{fill}"/>')
+    parts.append(f'  <text x="488" y="175" font-size="8.5" text-anchor="end" fill="#8b949e" font-family="{FONT}">Less</text>')
+    for i, c in enumerate(LEVEL_COLORS.values()):
+        parts.append(f'  <rect x="{494 + i * 9.8:.1f}" y="168" width="7.5" height="7.5" rx="1.6" fill="{c}"/>')
+    parts.append(f'  <text x="548" y="175" font-size="8.5" fill="#8b949e" font-family="{FONT}">More</text>')
+    parts.append("</svg>\n")
+    return "\n".join(parts)
+
+
+def make_snake_card_svg(cal):
+    weeks = cal["weeks"]
+    url = f"https://raw.githubusercontent.com/{USERNAME}/{USERNAME}/output/github-snake-dark.svg"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8")
+    except Exception as exc:
+        print(f"Warning: could not fetch snake SVG ({exc}), using static heatmap fallback.")
+        (OUT_DIR / "snake-card.svg").write_text(build_static_heatmap_fallback(cal), encoding="utf-8")
+        return
+
+    raw = re.sub(r"<\?xml[^>]*\?>", "", raw).strip()
+    m = re.search(r"<svg([^>]*)>(.*)</svg>", raw, flags=re.DOTALL)
+    if not m:
+        print("Warning: invalid snake SVG, using static heatmap fallback.")
+        (OUT_DIR / "snake-card.svg").write_text(build_static_heatmap_fallback(cal), encoding="utf-8")
+        return
+
+    attrs, inner = m.group(1), m.group(2)
+    # Make empty dark dots visible on #161b22 card background
+    inner = re.sub(
+        r"(<style[^>]*>)(.*?)(</style>)",
+        lambda sm: sm.group(1) + re.sub(r"#161b22\b", "#21262d", sm.group(2), flags=re.IGNORECASE) + sm.group(3),
+        inner,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    vb_m = re.search(r'viewBox="([^"]+)"', attrs)
+    vx, vy, vw, vh = [float(v) for v in (vb_m.group(1) if vb_m else "-16 -32 880 192").split()]
+    x0, y0, pitch_x, pitch_y, dot_size = detect_snake_grid(inner, len(weeks))
+
+    # Layout inside 590x190 card matching streak.svg (390x190)
+    avail_x, avail_w = 38.0, 536.0
+    avail_y, avail_h = 49.0, 117.0
+    scale = min(avail_w / vw, avail_h / vh)
+    inner_w = vw * scale
+    inner_h = vh * scale
+    inner_x = avail_x + (avail_w - inner_w) / 2
+    inner_y = avail_y + (avail_h - inner_h) / 2
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="590" height="190" viewBox="0 0 590 190">',
+        '  <rect x="0.5" y="0.5" width="589" height="189" rx="10" fill="#161b22" stroke="#30363d"/>',
+        f'  <text x="18" y="26" font-size="12" font-weight="600" fill="#e6edf3" font-family="{FONT}">Contributions in the last year</text>',
+    ]
+
+    # Weekday labels aligned with snake rows
+    for row, lbl in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        cy = inner_y + (y0 + row * pitch_y + dot_size / 2 - vy) * scale + 3.0
+        parts.append(f'  <text x="15" y="{cy:.1f}" font-size="8.5" fill="#8b949e" font-family="{FONT}">{lbl}</text>')
+
+    # Month labels aligned with snake columns
+    last_m, last_lx = None, -100.0
+    for wi, w in enumerate(weeks):
+        days = w["contributionDays"]
+        if not days:
+            continue
+        m_lbl = datetime.date.fromisoformat(days[0]["date"]).strftime("%b")
+        lx = inner_x + (x0 + wi * pitch_x - vx) * scale
+        if m_lbl != last_m and lx >= inner_x - 2 and lx <= 562 and lx - last_lx >= 26:
+            parts.append(f'  <text x="{lx:.1f}" y="47" font-size="8.5" fill="#8b949e" font-family="{FONT}">{m_lbl}</text>')
+            last_lx = lx
+        last_m = m_lbl
+
+    # Nested animated snake SVG
+    parts.append(
+        f'  <svg x="{inner_x:.2f}" y="{inner_y:.2f}" width="{inner_w:.2f}" height="{inner_h:.2f}" '
+        f'viewBox="{vx:g} {vy:g} {vw:g} {vh:g}" preserveAspectRatio="xMidYMid meet">'
+    )
+    parts.append(inner)
+    parts.append("  </svg>")
+
+    # Bottom-right legend matching github-dark palette
+    parts.append(f'  <text x="488" y="176" font-size="8.5" text-anchor="end" fill="#8b949e" font-family="{FONT}">Less</text>')
+    for i, c in enumerate(LEVEL_COLORS.values()):
+        parts.append(f'  <rect x="{494 + i * 9.8:.1f}" y="169" width="7.5" height="7.5" rx="1.6" fill="{c}"/>')
+    parts.append(f'  <text x="548" y="176" font-size="8.5" fill="#8b949e" font-family="{FONT}">More</text>')
+    parts.append("</svg>\n")
+
+    (OUT_DIR / "snake-card.svg").write_text("\n".join(parts), encoding="utf-8")
 
 
 def main():
     user = fetch_github_data()
     cal = user["contributionsCollection"]["contributionCalendar"]
     pinned = [n for n in user.get("pinnedItems", {}).get("nodes", []) if n]
+    recent_repos = user.get("recentRepos", {}).get("nodes", [])
 
     for old in list(OUT_DIR.glob("proj-*.svg")) + list(OUT_DIR.glob("pinned-*.svg")):
         old.unlink()
@@ -398,9 +609,10 @@ def main():
     for idx, repo in enumerate(pinned):
         make_pinned_svg(idx, repo)
 
-    update_readme(pinned)
-    make_streak_svg(cal)
     make_tech_stack_svg()
+    make_streak_svg(cal)
+    make_snake_card_svg(cal)
+    update_readme(pinned, recent_repos)
 
 
 if __name__ == "__main__":
