@@ -5,7 +5,7 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 ## Tech Stack
 
 <p align="left">
-  <img src="./assets/tech-stack.svg" alt="Tech Stack" />
+  <img src="./assets/tech-stack.svg" width="100%" alt="Tech Stack" />
 </p>
 
 ## Featured Projects
@@ -45,8 +45,8 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 ## My GitHub contributions summary
 
 <p align="center">
-  <img src="./assets/streak.svg" width="39%" alt="GitHub Streak" />
-  <img src="./assets/snake-card.svg" width="59%" alt="Contributions in the last year with animated snake" />
+  <img src="./assets/streak.svg" width="39%" align="top" alt="GitHub Streak" />
+  <img src="./assets/snake-card.svg" width="59%" align="top" alt="Contributions in the last year with animated snake" />
 </p>
 
 ## Get in Touch
