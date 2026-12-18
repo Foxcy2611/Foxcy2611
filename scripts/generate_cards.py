@@ -53,6 +53,26 @@ TAG_META = {
     "cortex-m3": ("ARM M3", "#2e1e38", "#d2a8ff"),
 }
 
+TECH_STACK_ROWS = [
+    [
+        ("STM32", "stmicroelectronics", "#154b8f", "#0c3264"),
+        ("ESP32", "espressif", "#e7352c", "#b8221b"),
+        ("Luckfox RV1106", "linux", "#334155", "#1e293b"),
+        ("C/C++", "cplusplus", "#1d70b8", "#00599C"),
+        ("Python", "python", "#3b82c4", "#285d8e"),
+        ("QML", "qt", "#37bd52", "#22963a"),
+        ("PyTorch", "pytorch", "#ee4c2c", "#c9381c"),
+    ],
+    [
+        ("YOLO", "yolo", "#2549a6", "#162d6b"),
+        ("TensorFlow Lite", "tensorflow", "#fb8516", "#d96100"),
+        ("CMake", "cmake", "#1d6ba8", "#064F8C"),
+        ("Git", "git", "#f05032", "#c83b20"),
+        ("Docker", "docker", "#2496ed", "#1976d2"),
+        ("MQTT", "mqtt", "#862b94", "#5e166b"),
+    ],
+]
+
 FALLBACK_PILL_COLORS = [
     ("#1d2d44", "#79c0ff"),
     ("#163322", "#56d364"),
@@ -93,6 +113,90 @@ query($login: String!) {
 }
 """
 
+def estimate_text_width(text, font_size=13.5):
+    total = 0.0
+    for ch in text:
+        if ch in "ilIjft.,:;!|' ":
+            total += 0.36
+        elif ch in "mwMWQGOD":
+            total += 0.82
+        elif ch.isupper() or ch.isdigit() or ch in "+/":
+            total += 0.66
+        else:
+            total += 0.55
+    return total * font_size
+
+
+def fetch_icon_group(slug, x, y, size=18):
+    urls = [
+        f"https://cdn.simpleicons.org/{slug}/white",
+        f"https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{slug}.svg",
+    ]
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("utf-8")
+            vb_m = re.search(r'viewBox="([^"]+)"', raw)
+            vb = [float(v) for v in (vb_m.group(1) if vb_m else "0 0 24 24").split()]
+            inner_m = re.search(r"<svg[^>]*>(.*?)</svg>", raw, flags=re.DOTALL)
+            if not inner_m:
+                continue
+            inner = re.sub(r"<title>.*?</title>", "", inner_m.group(1), flags=re.DOTALL).strip()
+            if "fill=" not in inner:
+                inner = inner.replace("<path ", '<path fill="#ffffff" ')
+            sx = size / vb[2]
+            sy = size / vb[3]
+            tx = x - vb[0] * sx
+            ty = y - vb[1] * sy
+            return f'  <g transform="translate({tx:.2f},{ty:.2f}) scale({sx:.4f},{sy:.4f})" fill="#ffffff">{inner}</g>'
+        except Exception as exc:
+            print(f"Warning: icon {slug} failed from {url}: {exc}")
+    return ""
+
+
+def make_tech_stack_svg():
+    pill_h, gap_x, gap_y = 36, 10, 10
+    pad_l, icon_sz, gap_icon, pad_r = 13, 18, 8, 16
+    defs, body = [], []
+    max_w = 0.0
+
+    for ri, row in enumerate(TECH_STACK_ROWS):
+        px = 1.0
+        py = 1.0 + ri * (pill_h + gap_y)
+        for ci, (label, slug, c_top, c_bot) in enumerate(row):
+            gid = f"tg-{ri}-{ci}"
+            defs.append(
+                f'    <linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
+                f'<stop offset="0%" stop-color="{c_top}"/><stop offset="100%" stop-color="{c_bot}"/>'
+                f'</linearGradient>'
+            )
+            text_w = estimate_text_width(label, 13.5)
+            icon_svg = fetch_icon_group(slug, px + pad_l, py + (pill_h - icon_sz) / 2, icon_sz)
+            tx = px + (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2)
+            pw = (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2) + text_w + pad_r
+
+            body.append(
+                f'  <rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{pill_h}" rx="7" '
+                f'fill="url(#{gid})" stroke="#ffffff" stroke-opacity="0.14"/>'
+            )
+            if icon_svg:
+                body.append(icon_svg)
+            body.append(
+                f'  <text x="{tx:.1f}" y="{py + pill_h / 2 + 4.8:.1f}" font-size="13.5" font-weight="600" '
+                f'fill="#ffffff" font-family="{FONT}">{html.escape(label)}</text>'
+            )
+            px += pw + gap_x
+        max_w = max(max_w, px - gap_x + 1.0)
+
+    total_h = len(TECH_STACK_ROWS) * pill_h + (len(TECH_STACK_ROWS) - 1) * gap_y + 2
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(max_w) + 1}" height="{total_h}" '
+        f'viewBox="0 0 {int(max_w) + 1} {total_h}">\n'
+        f'  <defs>\n' + "\n".join(defs) + "\n  </defs>\n"
+        + "\n".join(body) + "\n</svg>\n"
+    )
+    (OUT_DIR / "tech-stack.svg").write_text(svg, encoding="utf-8")
 
 def fetch_github_data():
     payload = json.dumps({"query": QUERY, "variables": {"login": USERNAME}}).encode()
@@ -296,6 +400,7 @@ def main():
 
     update_readme(pinned)
     make_streak_svg(cal)
+    make_tech_stack_svg()
 
 
 if __name__ == "__main__":
