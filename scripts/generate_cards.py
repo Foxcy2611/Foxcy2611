@@ -3,47 +3,61 @@ import html
 import json
 import os
 import pathlib
+import re
 import textwrap
 import urllib.request
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "Foxcy2611")
 TOKEN = os.environ["GITHUB_TOKEN"]
 OUT_DIR = pathlib.Path("assets")
+README_PATH = pathlib.Path("README.md")
 OUT_DIR.mkdir(exist_ok=True)
 
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
-PROJECTS = [
-    {
-        "alias": "r1",
-        "repo": "NCKH_2026_AIOT",
-        "title": "NCKH_2026_AIOT",
-        "file": "proj-nckh.svg",
-        "fallback_desc": "Respiratory health monitoring AIoT with TinyML audio and QML dashboard.",
-        "icon_bg": "#1f3a5f",
-        "icon_path": '<path d="M9 17V9l7-2v8" stroke="#58a6ff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="7" cy="17" r="2" fill="#58a6ff"/><circle cx="14" cy="15" r="2" fill="#58a6ff"/>',
-        "tags": [("ESP32-S3", "#3a1e1c", "#ff7b72"), ("TFLite", "#3d2814", "#ffa657"), ("MQTT", "#2e1e38", "#d2a8ff"), ("QML", "#163322", "#56d364")],
-    },
-    {
-        "alias": "r2",
-        "repo": "VitalGuard_Multimodal_EdgeAI",
-        "title": "VitalGuard EdgeAI",
-        "file": "proj-vitalguard.svg",
-        "fallback_desc": "Fall detection and vital-signs console with YOLOv8n-pose + LSTM on RV1106.",
-        "icon_bg": "#3d2814",
-        "icon_path": '<path d="M12 4l7 4v4c0 4.2-3 7.6-7 8.8C8 19.6 5 16.2 5 12V8l7-4z" stroke="#ffa657" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M8.5 12.5h2l1.2-2.8 1.6 5.2 1.2-2.4h1.5" stroke="#ffa657" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-        "tags": [("RV1106", "#1d2d44", "#79c0ff"), ("PyTorch", "#3a1e1c", "#ff7b72"), ("YOLO", "#1c2d4d", "#58a6ff"), ("QML", "#163322", "#56d364")],
-    },
-    {
-        "alias": "r3",
-        "repo": "zRTOS-CortexM3-BareMetal",
-        "title": "zRTOS-CortexM3",
-        "file": "proj-zrtos.svg",
-        "fallback_desc": "Preemptive RTOS kernel built from scratch for STM32F103 (SVC/PendSV).",
-        "icon_bg": "#2e1e38",
-        "icon_path": '<rect x="7" y="7" width="10" height="10" rx="2" stroke="#d2a8ff" stroke-width="1.5" fill="none"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3" stroke="#d2a8ff" stroke-width="1.5" stroke-linecap="round"/>',
-        "tags": [("STM32", "#1d2d44", "#79c0ff"), ("C", "#1f2937", "#a5d6ff"), ("ARM M3", "#2e1e38", "#d2a8ff"), ("CMake", "#163322", "#56d364")],
-    },
+ICON_PRESETS = [
+    ("#1f3a5f", '<path d="M9 17V9l7-2v8" stroke="#58a6ff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="7" cy="17" r="2" fill="#58a6ff"/><circle cx="14" cy="15" r="2" fill="#58a6ff"/>'),
+    ("#3d2814", '<path d="M12 4l7 4v4c0 4.2-3 7.6-7 8.8C8 19.6 5 16.2 5 12V8l7-4z" stroke="#ffa657" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M8.5 12.5h2l1.2-2.8 1.6 5.2 1.2-2.4h1.5" stroke="#ffa657" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    ("#2e1e38", '<rect x="7" y="7" width="10" height="10" rx="2" stroke="#d2a8ff" stroke-width="1.5" fill="none"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3" stroke="#d2a8ff" stroke-width="1.5" stroke-linecap="round"/>'),
+    ("#163322", '<path d="M12 4L4 8l8 4 8-4-8-4z" stroke="#56d364" stroke-width="1.5" fill="none" stroke-linejoin="round"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4" stroke="#56d364" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+]
+
+TAG_META = {
+    "stm32": ("STM32", "#1d2d44", "#79c0ff"),
+    "esp32": ("ESP32", "#3a1e1c", "#ff7b72"),
+    "esp32-s3": ("ESP32-S3", "#3a1e1c", "#ff7b72"),
+    "rv1106": ("RV1106", "#1d2d44", "#79c0ff"),
+    "luckfox": ("Luckfox", "#1d2d44", "#79c0ff"),
+    "tflite": ("TFLite", "#3d2814", "#ffa657"),
+    "tinyml": ("TinyML", "#3d2814", "#ffa657"),
+    "tensorflow-lite": ("TFLite", "#3d2814", "#ffa657"),
+    "pytorch": ("PyTorch", "#3a1e1c", "#ff7b72"),
+    "yolo": ("YOLO", "#1c2d4d", "#58a6ff"),
+    "yolov8": ("YOLOv8", "#1c2d4d", "#58a6ff"),
+    "qml": ("QML", "#163322", "#56d364"),
+    "qt": ("Qt", "#163322", "#56d364"),
+    "qt6": ("Qt6", "#163322", "#56d364"),
+    "mqtt": ("MQTT", "#2e1e38", "#d2a8ff"),
+    "rtos": ("RTOS", "#2e1e38", "#d2a8ff"),
+    "freertos": ("FreeRTOS", "#2e1e38", "#d2a8ff"),
+    "cmake": ("CMake", "#163322", "#56d364"),
+    "c": ("C", "#1f2937", "#a5d6ff"),
+    "cpp": ("C++", "#1f2937", "#a5d6ff"),
+    "python": ("Python", "#1d2d44", "#79c0ff"),
+    "docker": ("Docker", "#1c2d4d", "#58a6ff"),
+    "linux": ("Linux", "#3d2814", "#ffa657"),
+    "embedded-linux": ("Linux", "#3d2814", "#ffa657"),
+    "rknn": ("RKNN", "#2e1e38", "#d2a8ff"),
+    "ota": ("OTA", "#3a1e1c", "#ff7b72"),
+    "arm": ("ARM", "#2e1e38", "#d2a8ff"),
+    "cortex-m3": ("ARM M3", "#2e1e38", "#d2a8ff"),
+}
+
+FALLBACK_PILL_COLORS = [
+    ("#1d2d44", "#79c0ff"),
+    ("#163322", "#56d364"),
+    ("#2e1e38", "#d2a8ff"),
+    ("#3d2814", "#ffa657"),
 ]
 
 QUERY = """
@@ -60,9 +74,21 @@ query($login: String!) {
         }
       }
     }
-    r1: repository(name: "NCKH_2026_AIOT") { description stargazerCount forkCount }
-    r2: repository(name: "VitalGuard_Multimodal_EdgeAI") { description stargazerCount forkCount }
-    r3: repository(name: "zRTOS-CortexM3-BareMetal") { description stargazerCount forkCount }
+    pinnedItems(first: 6, types: REPOSITORY) {
+      nodes {
+        ... on Repository {
+          name
+          url
+          description
+          stargazerCount
+          forkCount
+          primaryLanguage { name color }
+          repositoryTopics(first: 4) {
+            nodes { topic { name } }
+          }
+        }
+      }
+    }
   }
 }
 """
@@ -131,12 +157,35 @@ def calc_streaks(days):
     return valid_days, best_len, best_s, best_e, curr_len, curr_s, curr_e
 
 
-def make_project_svg(cfg, repo_info):
-    info = repo_info or {}
-    desc = (info.get("description") or cfg["fallback_desc"]).strip()
+def resolve_tags(repo):
+    topics = [n["topic"]["name"] for n in repo.get("repositoryTopics", {}).get("nodes", [])]
+    if topics:
+        return topics[:4]
+    lang = repo.get("primaryLanguage")
+    return [lang["name"]] if lang and lang.get("name") else []
+
+
+def format_pill(raw_tag, idx):
+    key = raw_tag.strip().lower()
+    if key in TAG_META:
+        label, bg, fg = TAG_META[key]
+    else:
+        label = raw_tag.replace("-", " ").title() if "-" in raw_tag else raw_tag
+        bg, fg = FALLBACK_PILL_COLORS[idx % len(FALLBACK_PILL_COLORS)]
+    if len(label) > 14:
+        label = label[:13] + "…"
+    return label, bg, fg
+
+
+def make_pinned_svg(idx, repo):
+    title = repo["name"]
+    if len(title) > 22:
+        title = title[:21] + "…"
+    desc = (repo.get("description") or "Explore the repository on GitHub.").strip()
     lines = textwrap.wrap(desc, width=42)[:3]
-    stars = info.get("stargazerCount", 0)
-    forks = info.get("forkCount", 0)
+    stars = repo.get("stargazerCount", 0)
+    forks = repo.get("forkCount", 0)
+    icon_bg, icon_path = ICON_PRESETS[idx % len(ICON_PRESETS)]
 
     desc_svg = "\n".join(
         f'  <text x="18" y="{67 + i * 16}" font-size="11" fill="#8b949e" font-family="{FONT}">{html.escape(line)}</text>'
@@ -145,8 +194,11 @@ def make_project_svg(cfg, repo_info):
 
     pills = []
     px = 18
-    for label, bg, fg in cfg["tags"]:
-        pw = max(36, int(len(label) * 6.5 + 14))
+    for ti, raw_tag in enumerate(resolve_tags(repo)):
+        label, bg, fg = format_pill(raw_tag, ti)
+        pw = max(34, int(len(label) * 6.5 + 14))
+        if px + pw > 302:
+            break
         pills.append(
             f'  <rect x="{px}" y="114" width="{pw}" height="20" rx="5" fill="{bg}"/>'
             f'<text x="{px + pw / 2:.1f}" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="{fg}" font-family="{FONT}">{html.escape(label)}</text>'
@@ -155,9 +207,9 @@ def make_project_svg(cfg, repo_info):
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="320" height="176" viewBox="0 0 320 176">
   <rect x="0.5" y="0.5" width="319" height="175" rx="10" fill="#161b22" stroke="#30363d"/>
-  <rect x="18" y="16" width="28" height="28" rx="7" fill="{cfg['icon_bg']}"/>
-  <g transform="translate(20,18)">{cfg['icon_path']}</g>
-  <text x="55" y="35" font-size="13.5" font-weight="600" fill="#f0f6fc" font-family="{FONT}">{html.escape(cfg['title'])}</text>
+  <rect x="18" y="16" width="28" height="28" rx="7" fill="{icon_bg}"/>
+  <g transform="translate(20,18)">{icon_path}</g>
+  <text x="55" y="35" font-size="13" font-weight="600" fill="#f0f6fc" font-family="{FONT}">{html.escape(title)}</text>
   <path d="M291 24h7v7M298 24l-8 8M293 26h-5v9h9v-5" stroke="#8b949e" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 {desc_svg}
 {chr(10).join(pills)}
@@ -170,7 +222,32 @@ def make_project_svg(cfg, repo_info):
   <text x="71" y="156" font-size="11" fill="#8b949e" font-family="{FONT}">{forks}</text>
 </svg>
 """
-    (OUT_DIR / cfg["file"]).write_text(svg, encoding="utf-8")
+    (OUT_DIR / f"pinned-{idx}.svg").write_text(svg, encoding="utf-8")
+
+
+def update_readme(pinned):
+    if not README_PATH.exists():
+        return
+    start_marker = "<!-- FEATURED_PINNED:START -->"
+    end_marker = "<!-- FEATURED_PINNED:END -->"
+    content = README_PATH.read_text(encoding="utf-8")
+    if start_marker not in content or end_marker not in content:
+        print("Skipped README update: markers not found.")
+        return
+
+    rows = []
+    for s in range(0, len(pinned), 3):
+        chunk = pinned[s : s + 3]
+        links = [
+            f'  <a href="{html.escape(r["url"], quote=True)}"><img src="./assets/pinned-{s + j}.svg" width="32%" alt="{html.escape(r["name"], quote=True)}" /></a>'
+            for j, r in enumerate(chunk)
+        ]
+        rows.append('<p align="center">\n' + "\n".join(links) + "\n</p>")
+    inner = "\n\n".join(rows) if rows else "_No pinned repositories yet._"
+
+    pattern = re.escape(start_marker) + r".*?" + re.escape(end_marker)
+    new_content = re.sub(pattern, f"{start_marker}\n{inner}\n{end_marker}", content, flags=re.DOTALL)
+    README_PATH.write_text(new_content, encoding="utf-8")
 
 
 def make_streak_svg(cal):
@@ -209,8 +286,15 @@ def make_streak_svg(cal):
 def main():
     user = fetch_github_data()
     cal = user["contributionsCollection"]["contributionCalendar"]
-    for cfg in PROJECTS:
-        make_project_svg(cfg, user.get(cfg["alias"]))
+    pinned = [n for n in user.get("pinnedItems", {}).get("nodes", []) if n]
+
+    for old in list(OUT_DIR.glob("proj-*.svg")) + list(OUT_DIR.glob("pinned-*.svg")):
+        old.unlink()
+
+    for idx, repo in enumerate(pinned):
+        make_pinned_svg(idx, repo)
+
+    update_readme(pinned)
     make_streak_svg(cal)
 
 
