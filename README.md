@@ -7,7 +7,7 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 <p align="left">
   <img src="https://img.shields.io/badge/STM32-03234B?style=flat-square&logo=stmicroelectronics&logoColor=white" alt="STM32" />
   <img src="https://img.shields.io/badge/ESP32-E7352C?style=flat-square&logo=espressif&logoColor=white" alt="ESP32" />
-  <img src="https://img.shields.io/badge/Luckfox_RV1106-1F2937?style=flat-square" alt="Luckfox RV1106" />
+  <img src="https://img.shields.io/badge/Luckfox_RV1106-1F2937?style=flat-square&logo=linux&logoColor=white" alt="Luckfox RV1106" />
   <img src="https://img.shields.io/badge/C%2FC%2B%2B-00599C?style=flat-square&logo=c%2B%2B&logoColor=white" alt="C/C++" />
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/QML-41CD52?style=flat-square&logo=qt&logoColor=white" alt="QML" />
@@ -15,10 +15,9 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
   <br />
   <img src="https://img.shields.io/badge/YOLO-111F68?style=flat-square&logo=yolo&logoColor=white" alt="YOLO" />
   <img src="https://img.shields.io/badge/TensorFlow_Lite-FF6F00?style=flat-square&logo=tensorflow&logoColor=white" alt="TensorFlow Lite" />
-  <img src="https://img.shields.io/badge/VS_Code-0078D4?style=flat-square" alt="VS Code" />
-  <img src="https://img.shields.io/badge/WSL-0a97f5?style=flat-square&logo=linux&logoColor=white" alt="WSL" />
   <img src="https://img.shields.io/badge/CMake-064F8C?style=flat-square&logo=cmake&logoColor=white" alt="CMake" />
   <img src="https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white" alt="Git" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/MQTT-660066?style=flat-square&logo=mqtt&logoColor=white" alt="MQTT" />
 </p>
 
@@ -26,11 +25,8 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 
 <div align="right"><sub><a href="https://github.com/Foxcy2611?tab=repositories">View all repositories →</a></sub></div>
 
-<p align="center">
-  <a href="https://github.com/Foxcy2611/NCKH_2026_AIOT"><img src="./assets/proj-nckh.svg" width="32%" alt="NCKH_2026_AIOT" /></a>
-  <a href="https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI"><img src="./assets/proj-vitalguard.svg" width="32%" alt="VitalGuard EdgeAI" /></a>
-  <a href="https://github.com/Foxcy2611/zRTOS-CortexM3-BareMetal"><img src="./assets/proj-zrtos.svg" width="32%" alt="zRTOS-CortexM3" /></a>
-</p>
+<!-- FEATURED_PINNED:START -->
+<!-- FEATURED_PINNED:END -->
 
 ## Recent Milestones
 
