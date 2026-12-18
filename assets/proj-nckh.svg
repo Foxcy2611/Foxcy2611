@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="176" viewBox="0 0 320 176">
+  <rect x="0.5" y="0.5" width="319" height="175" rx="10" fill="#161b22" stroke="#30363d"/>
+  <rect x="18" y="16" width="28" height="28" rx="7" fill="#1f3a5f"/>
+  <g transform="translate(20,18)"><path d="M9 17V9l7-2v8" stroke="#58a6ff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="7" cy="17" r="2" fill="#58a6ff"/><circle cx="14" cy="15" r="2" fill="#58a6ff"/></g>
+  <text x="55" y="35" font-size="13.5" font-weight="600" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">NCKH_2026_AIOT</text>
+  <path d="M291 24h7v7M298 24l-8 8M293 26h-5v9h9v-5" stroke="#8b949e" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="18" y="67" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Dự án NCKH 2026: Hệ thống AIoT triển khai</text>
+  <text x="18" y="83" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">TinyML trên ESP32-S3 để phân loại âm thanh</text>
+  <text x="18" y="99" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">hô hấp y tế. Tích hợp thu thập dữ liệu cảm</text>
+  <rect x="18" y="114" width="66" height="20" rx="5" fill="#3a1e1c"/><text x="51.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#ff7b72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">ESP32-S3</text>
+  <rect x="90" y="114" width="53" height="20" rx="5" fill="#3d2814"/><text x="116.5" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#ffa657" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">TFLite</text>
+  <rect x="149" y="114" width="40" height="20" rx="5" fill="#2e1e38"/><text x="169.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#d2a8ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">MQTT</text>
+  <rect x="195" y="114" width="36" height="20" rx="5" fill="#163322"/><text x="213.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#56d364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">QML</text>
+  <path d="M23 147l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#8b949e"/>
+  <text x="33" y="156" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">2</text>
+  <g transform="translate(56,145)" stroke="#8b949e" stroke-width="1.3" fill="none">
+    <circle cx="3" cy="2.5" r="1.7"/><circle cx="9" cy="2.5" r="1.7"/><circle cx="6" cy="11.5" r="1.7"/>
+    <path d="M3 4.2v2.2c0 1.4 3 1.4 3 3.4M9 4.2v2.2c0 1.4-3 1.4-3 3.4"/>
+  </g>
+  <text x="71" y="156" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">0</text>
+</svg>
