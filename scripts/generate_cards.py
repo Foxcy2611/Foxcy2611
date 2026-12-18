@@ -63,21 +63,22 @@ FALLBACK_PILL_COLORS = [
 
 TECH_STACK_ROWS = [
     [
-        ("STM32", "stmicroelectronics", "#154b8f", "#0c3264"),
-        ("ESP32", "espressif", "#e7352c", "#b8221b"),
-        ("Luckfox RV1106", "linux", "#334155", "#1e293b"),
-        ("C/C++", "cplusplus", "#1d70b8", "#00599C"),
-        ("Python", "python", "#3b82c4", "#285d8e"),
-        ("QML", "qt", "#37bd52", "#22963a"),
-        ("PyTorch", "pytorch", "#ee4c2c", "#c9381c"),
+        # (label, source, slug_or_path, brand_hex, grad_top, grad_bottom)
+        ("STM32", "simple", "stmicroelectronics", "03234B", "#1b58a6", "#0b356e"),
+        ("ESP32", "simple", "espressif", "E7352C", "#e7352c", "#b5211a"),
+        ("Luckfox RV1106", "devicon", "linux/linux-original.svg", "", "#3d4c61", "#243040"),
+        ("C/C++", "devicon", "cplusplus/cplusplus-original.svg", "", "#2472bd", "#0e4d91"),
+        ("Python", "devicon", "python/python-original.svg", "", "#3c7ab3", "#25527c"),
+        ("QML", "devicon", "qt/qt-original.svg", "", "#3ec458", "#208c36"),
     ],
     [
-        ("YOLO", "yolo", "#2549a6", "#162d6b"),
-        ("TensorFlow Lite", "tensorflow", "#fb8516", "#d96100"),
-        ("CMake", "cmake", "#1d6ba8", "#064F8C"),
-        ("Git", "git", "#f05032", "#c83b20"),
-        ("Docker", "docker", "#2496ed", "#1976d2"),
-        ("MQTT", "mqtt", "#862b94", "#5e166b"),
+        ("PyTorch", "devicon", "pytorch/pytorch-original.svg", "", "#ee4c2c", "#c23418"),
+        ("YOLO", "simple", "yolo", "111F68", "#284ba1", "#162d6b"),
+        ("TensorFlow Lite", "devicon", "tensorflow/tensorflow-original.svg", "", "#f9881b", "#cc5d00"),
+        ("CMake", "devicon", "cmake/cmake-original.svg", "", "#2672b0", "#0d4a7d"),
+        ("Git", "devicon", "git/git-original.svg", "", "#e8563a", "#bc361c"),
+        ("Docker", "devicon", "docker/docker-original.svg", "", "#2496ed", "#166cb5"),
+        ("MQTT", "simple", "mqtt", "660066", "#872c94", "#5a1666"),
     ],
 ]
 
@@ -332,19 +333,104 @@ def update_readme(pinned, recent_repos):
     README_PATH.write_text(content, encoding="utf-8")
 
 
-def estimate_text_width(text, font_size=13.5):
+def estimate_text_width(text, font_size=14):
     total = 0.0
     for ch in text:
         if ch in "ilIjft.,:;!|' ":
-            total += 0.36
-        elif ch in "mwMWQGOD":
-            total += 0.82
+            total += 0.30
+        elif ch in "mwMW":
+            total += 0.78
+        elif ch in "QGOD":
+            total += 0.68
         elif ch.isupper() or ch.isdigit() or ch in "+/":
-            total += 0.66
+            total += 0.60
         else:
-            total += 0.55
+            total += 0.51
     return total * font_size
 
+def namespace_svg(inner, prefix):
+    # Prefix IDs to prevent gradient/clipPath collisions between icons
+    ids = sorted(set(re.findall(r'\bid="([^"]+)"', inner)), key=len, reverse=True)
+    for old_id in ids:
+        new_id = f"{prefix}_{old_id}"
+        esc = re.escape(old_id)
+        inner = re.sub(rf'\bid="{esc}"', lambda _: f'id="{new_id}"', inner)
+        inner = re.sub(rf'url\(\s*(["\']?)#{esc}\1\s*\)', lambda m: f"url({m.group(1)}#{new_id}{m.group(1)})", inner)
+        inner = re.sub(rf'(xlink:)?href="(#{esc})"', lambda m: f'{m.group(1) or ""}href="#{new_id}"', inner)
+
+    # Prefix CSS class selectors inside <style> blocks
+    cls_names = set()
+
+    def patch_style(sm):
+        css = sm.group(2)
+
+        def repl_cls(cm):
+            name = cm.group(1)
+            cls_names.add(name)
+            return f".{prefix}_{name}"
+
+        css = re.sub(r"(?<!\d)\.([A-Za-z_][\w-]*)", repl_cls, css)
+        return sm.group(1) + css + sm.group(3)
+
+    inner = re.sub(r"(<style[^>]*>)(.*?)(</style>)", patch_style, inner, flags=re.DOTALL | re.IGNORECASE)
+    if cls_names:
+        def patch_class_attr(am):
+            tokens = [f"{prefix}_{t}" if t in cls_names else t for t in am.group(1).split()]
+            return f'class="{" ".join(tokens)}"'
+
+        inner = re.sub(r'\bclass="([^"]+)"', patch_class_attr, inner)
+    return inner
+
+def fetch_colored_icon(source, slug, brand_hex, x, y, size, prefix):
+    if source == "devicon":
+        urls = [
+            f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{slug}",
+            f"https://raw.githubusercontent.com/devicons/devicon/master/icons/{slug}",
+        ]
+        default_vb = "0 0 128 128"
+    else:
+        urls = [
+            f"https://cdn.simpleicons.org/{slug}/{brand_hex}",
+            f"https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{slug}.svg",
+        ]
+        default_vb = "0 0 24 24"
+
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("utf-8")
+            raw = re.sub(r"<\?xml[^>]*\?>", "", raw).strip()
+            raw = re.sub(r"<!DOCTYPE[^>]*>", "", raw, flags=re.IGNORECASE).strip()
+            raw = re.sub(r"<!--.*?-->", "", raw, flags=re.DOTALL)
+            raw = re.sub(r"<title>.*?</title>", "", raw, flags=re.DOTALL | re.IGNORECASE)
+
+            svg_m = re.search(r"<svg([^>]*)>(.*)</svg>", raw, flags=re.DOTALL | re.IGNORECASE)
+            if not svg_m:
+                continue
+            attrs, inner = svg_m.group(1), svg_m.group(2).strip()
+
+            vb_m = re.search(r'viewBox="([^"]+)"', attrs)
+            if vb_m:
+                vb = vb_m.group(1)
+            else:
+                wm = re.search(r'\bwidth="([\d.]+)', attrs)
+                hm = re.search(r'\bheight="([\d.]+)', attrs)
+                vb = f"0 0 {wm.group(1)} {hm.group(1)}" if (wm and hm) else default_vb
+
+            inner = namespace_svg(inner, prefix)
+            if source == "simple":
+                hex_col = f"#{brand_hex}"
+                inner = inner.replace('fill="currentColor"', f'fill="{hex_col}"')
+                inner = f'<g fill="{hex_col}">{inner}</g>'
+
+            return (
+                f'  <svg x="{x:.2f}" y="{y:.2f}" width="{size}" height="{size}" '
+                f'viewBox="{vb}" preserveAspectRatio="xMidYMid meet">{inner}</svg>'
+            )
+        except Exception as exc:
+            print(f"Warning: icon {slug} failed from {url}: {exc}")
+    return ""
 
 def fetch_icon_group(slug, x, y, size=18):
     urls = [
@@ -376,43 +462,77 @@ def fetch_icon_group(slug, x, y, size=18):
 
 
 def make_tech_stack_svg():
-    pill_h, gap_x, gap_y = 36, 10, 10
-    pad_l, icon_sz, gap_icon, pad_r = 13, 18, 8, 16
-    defs, body = [], []
-    max_w = 0.0
+    pill_h, gap_x, gap_y = 42, 10, 11
+    tile_sz, icon_sz, gap_icon = 28, 21, 9
+    pad_l, pad_r = 8, 14
+    font_size = 14
 
-    for ri, row in enumerate(TECH_STACK_ROWS):
-        px = 1.0
-        py = 1.0 + ri * (pill_h + gap_y)
-        for ci, (label, slug, c_top, c_bot) in enumerate(row):
+    rows_measured = []
+    max_row_w = 0.0
+    for row in TECH_STACK_ROWS:
+        items = []
+        row_w = 0.0
+        for item in row:
+            label = item[0]
+            content_w = tile_sz + gap_icon + estimate_text_width(label, font_size)
+            nat_w = pad_l + content_w + pad_r
+            items.append((item, content_w, nat_w))
+            row_w += nat_w
+        row_w += gap_x * (len(row) - 1)
+        max_row_w = max(max_row_w, row_w)
+        rows_measured.append((items, row_w))
+
+    defs = [
+        '    <filter id="pill-shadow" x="-5%" y="-10%" width="110%" height="130%">'
+        '<feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.35"/>'
+        '</filter>'
+    ]
+    body = []
+
+    for ri, (items, row_w) in enumerate(rows_measured):
+        extra = (max_row_w - row_w) / len(items) if len(items) else 0.0
+        px = 3.0
+        py = 3.0 + ri * (pill_h + gap_y)
+        for ci, (item, content_w, nat_w) in enumerate(items):
+            label, source, slug, brand_hex, c_top, c_bot = item
+            pw = nat_w + extra
             gid = f"tg-{ri}-{ci}"
             defs.append(
                 f'    <linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
                 f'<stop offset="0%" stop-color="{c_top}"/><stop offset="100%" stop-color="{c_bot}"/>'
                 f'</linearGradient>'
             )
-            text_w = estimate_text_width(label, 13.5)
-            icon_svg = fetch_icon_group(slug, px + pad_l, py + (pill_h - icon_sz) / 2, icon_sz)
-            tx = px + (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2)
-            pw = (pad_l + icon_sz + gap_icon if icon_svg else pad_l + 2) + text_w + pad_r
+
+            # Center [icon tile + label] inside each pill so both sides stay balanced
+            start_x = px + (pw - content_w) / 2
+            tile_x = start_x
+            tile_y = py + (pill_h - tile_sz) / 2
+            icon_x = tile_x + (tile_sz - icon_sz) / 2
+            icon_y = tile_y + (tile_sz - icon_sz) / 2
+            text_x = tile_x + tile_sz + gap_icon
 
             body.append(
-                f'  <rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{pill_h}" rx="7" '
-                f'fill="url(#{gid})" stroke="#ffffff" stroke-opacity="0.14"/>'
+                f'  <rect x="{px:.2f}" y="{py:.2f}" width="{pw:.2f}" height="{pill_h}" rx="8" '
+                f'fill="url(#{gid})" stroke="#ffffff" stroke-opacity="0.16" filter="url(#pill-shadow)"/>'
             )
+            body.append(
+                f'  <rect x="{tile_x:.2f}" y="{tile_y:.2f}" width="{tile_sz}" height="{tile_sz}" rx="6" '
+                f'fill="#f8fafc" fill-opacity="0.96"/>'
+            )
+            icon_svg = fetch_colored_icon(source, slug, brand_hex, icon_x, icon_y, icon_sz, f"ic_{ri}_{ci}")
             if icon_svg:
                 body.append(icon_svg)
             body.append(
-                f'  <text x="{tx:.1f}" y="{py + pill_h / 2 + 4.8:.1f}" font-size="13.5" font-weight="600" '
+                f'  <text x="{text_x:.2f}" y="{py + pill_h / 2 + 5.0:.2f}" font-size="{font_size}" font-weight="600" '
                 f'fill="#ffffff" font-family="{FONT}">{html.escape(label)}</text>'
             )
             px += pw + gap_x
-        max_w = max(max_w, px - gap_x + 1.0)
 
-    total_h = len(TECH_STACK_ROWS) * pill_h + (len(TECH_STACK_ROWS) - 1) * gap_y + 2
+    total_w = int(max_row_w) + 6
+    total_h = len(TECH_STACK_ROWS) * pill_h + (len(TECH_STACK_ROWS) - 1) * gap_y + 8
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(max_w) + 1}" height="{total_h}" '
-        f'viewBox="0 0 {int(max_w) + 1} {total_h}">\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{total_w}" height="{total_h}" viewBox="0 0 {total_w} {total_h}">\n'
         f'  <defs>\n' + "\n".join(defs) + "\n  </defs>\n"
         + "\n".join(body) + "\n</svg>\n"
     )
