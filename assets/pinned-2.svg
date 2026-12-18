@@ -2,15 +2,14 @@
   <rect x="0.5" y="0.5" width="319" height="175" rx="10" fill="#161b22" stroke="#30363d"/>
   <rect x="18" y="16" width="28" height="28" rx="7" fill="#2e1e38"/>
   <g transform="translate(20,18)"><rect x="7" y="7" width="10" height="10" rx="2" stroke="#d2a8ff" stroke-width="1.5" fill="none"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3" stroke="#d2a8ff" stroke-width="1.5" stroke-linecap="round"/></g>
-  <text x="55" y="35" font-size="13.5" font-weight="600" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">zRTOS-CortexM3</text>
+  <text x="55" y="35" font-size="13" font-weight="600" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">zRTOS-CortexM3-BareMe…</text>
   <path d="M291 24h7v7M298 24l-8 8M293 26h-5v9h9v-5" stroke="#8b949e" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="18" y="67" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">zRTOS là một RTOS kernel bare-metal được</text>
   <text x="18" y="83" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">tự xây dựng từ đầu trên ARM Cortex-M3,</text>
   <text x="18" y="99" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">hướng tới STM32F103C8T6. Project tập trung</text>
-  <rect x="18" y="114" width="46" height="20" rx="5" fill="#1d2d44"/><text x="41.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#79c0ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">STM32</text>
-  <rect x="70" y="114" width="36" height="20" rx="5" fill="#1f2937"/><text x="88.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#a5d6ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">C</text>
-  <rect x="112" y="114" width="53" height="20" rx="5" fill="#2e1e38"/><text x="138.5" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#d2a8ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">ARM M3</text>
-  <rect x="171" y="114" width="46" height="20" rx="5" fill="#163322"/><text x="194.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#56d364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">CMake</text>
+  <rect x="18" y="114" width="34" height="20" rx="5" fill="#2e1e38"/><text x="35.0" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#d2a8ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">ARM</text>
+  <rect x="58" y="114" width="79" height="20" rx="5" fill="#163322"/><text x="97.5" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#56d364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Bare Metal</text>
+  <rect x="143" y="114" width="105" height="20" rx="5" fill="#2e1e38"/><text x="195.5" y="128" font-size="10.5" font-weight="600" text-anchor="middle" fill="#d2a8ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Embeded Syste…</text>
   <path d="M23 147l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#8b949e"/>
   <text x="33" y="156" font-size="11" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">0</text>
   <g transform="translate(56,145)" stroke="#8b949e" stroke-width="1.3" fill="none">

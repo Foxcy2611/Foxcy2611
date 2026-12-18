@@ -26,6 +26,17 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 <div align="right"><sub><a href="https://github.com/Foxcy2611?tab=repositories">View all repositories →</a></sub></div>
 
 <!-- FEATURED_PINNED:START -->
+<p align="center">
+  <a href="https://github.com/Foxcy2611/NCKH_2026_AIOT"><img src="./assets/pinned-0.svg" width="32%" alt="NCKH_2026_AIOT" /></a>
+  <a href="https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI"><img src="./assets/pinned-1.svg" width="32%" alt="VitalGuard_Multimodal_EdgeAI" /></a>
+  <a href="https://github.com/Foxcy2611/zRTOS-CortexM3-BareMetal"><img src="./assets/pinned-2.svg" width="32%" alt="zRTOS-CortexM3-BareMetal" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Foxcy2611/Aegis-OTA-Hybrid-Secure-Update-Framework"><img src="./assets/pinned-3.svg" width="32%" alt="Aegis-OTA-Hybrid-Secure-Update-Framework" /></a>
+  <a href="https://github.com/Foxcy2611/GestureVoice-Desktop-Controller"><img src="./assets/pinned-4.svg" width="32%" alt="GestureVoice-Desktop-Controller" /></a>
+  <a href="https://github.com/Foxcy2611/Python-for-TinyML"><img src="./assets/pinned-5.svg" width="32%" alt="Python-for-TinyML" /></a>
+</p>
 <!-- FEATURED_PINNED:END -->
 
 ## Recent Milestones
