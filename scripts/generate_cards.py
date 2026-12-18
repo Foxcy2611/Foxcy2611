@@ -432,35 +432,6 @@ def fetch_colored_icon(source, slug, brand_hex, x, y, size, prefix):
             print(f"Warning: icon {slug} failed from {url}: {exc}")
     return ""
 
-def fetch_icon_group(slug, x, y, size=18):
-    urls = [
-        f"https://cdn.simpleicons.org/{slug}/white",
-        f"https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{slug}.svg",
-    ]
-    for url in urls:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": f"{USERNAME}-Profile-Generator"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                raw = resp.read().decode("utf-8")
-            vb_m = re.search(r'viewBox="([^"]+)"', raw)
-            vb = [float(v) for v in (vb_m.group(1) if vb_m else "0 0 24 24").split()]
-            inner_m = re.search(r"<svg[^>]*>(.*?)</svg>", raw, flags=re.DOTALL)
-            if not inner_m:
-                continue
-            inner = re.sub(r"<title>.*?</title>", "", inner_m.group(1), flags=re.DOTALL).strip()
-            inner = inner.replace('fill="currentColor"', 'fill="#ffffff"')
-            if "fill=" not in inner:
-                inner = inner.replace("<path ", '<path fill="#ffffff" ')
-            sx = size / vb[2]
-            sy = size / vb[3]
-            tx = x - vb[0] * sx
-            ty = y - vb[1] * sy
-            return f'  <g transform="translate({tx:.2f},{ty:.2f}) scale({sx:.4f},{sy:.4f})" fill="#ffffff">{inner}</g>'
-        except Exception as exc:
-            print(f"Warning: icon {slug} failed from {url}: {exc}")
-    return ""
-
-
 def make_tech_stack_svg():
     pill_h, gap_x, gap_y = 42, 10, 11
     tile_sz, icon_sz, gap_icon = 28, 21, 9
