@@ -34,7 +34,7 @@ Electronics & Telecommunications student at **PTIT** 🔴🟡
 
 | Repository & Latest Push | Updated |
 | :--- | ---: |
-| 📄 [VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI) - Feat(console): Add linguist attributes for QML an... | Dec 5, 2026 |
+| 📄 [VitalGuard_Multimodal_EdgeAI](https://github.com/Foxcy2611/VitalGuard_Multimodal_EdgeAI) - Chore: Update setup docs, repo config, and add We... | Dec 28, 2026 |
 | 📄 [NCKH_2026_AIOT](https://github.com/Foxcy2611/NCKH_2026_AIOT) - Update ipynb pakage | Nov 12, 2026 |
 | 📄 [BTL_QuanLyBanHang](https://github.com/Foxcy2611/BTL_QuanLyBanHang) - commit BTL CSDL | Nov 3, 2026 |
 | 📄 [Aegis-OTA-Hybrid-Secure-Update-Framework](https://github.com/Foxcy2611/Aegis-OTA-Hybrid-Secure-Update-Framework) - AEGIS Pending End-to-End | Oct 9, 2026 |
